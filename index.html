@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Display Producție — Linii</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#E8EDF2;--card:#FFFFFF;--card2:#F4F6F9;
+  --hdr:#1B3A5C;--hdr2:#244B73;
+  --yel:#D4960A;--yel-b:#F5B800;--yel-bg:#FFF8E1;--yel-bd:#FFE082;
+  --grn:#1B8A2A;--grn-b:#2ECC40;--grn-bg:#E8F5E9;--grn-bd:#A5D6A7;
+  --red:#C62828;--red-b:#E53935;--red-bg:#FFEBEE;--red-bd:#EF9A9A;
+  --ora:#E65100;--ora-bg:#FFF3E0;
+  --blu:#1565C0;--blu-bg:#E3F2FD;--blu-bd:#90CAF9;
+  --dk:#1A2332;--t1:#1A2332;--t2:#546E7A;--t3:#90A4AE;
+  --brd:#CFD8DC;--sh:0 2px 10px rgba(0,0,0,.06);
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--t1);font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+.app{display:flex;flex-direction:column;height:100vh}
+
+.header{display:flex;align-items:center;justify-content:space-between;padding:8px 28px;background:linear-gradient(135deg,var(--hdr),var(--hdr2));color:#fff;box-shadow:0 3px 16px rgba(27,58,92,.25)}
+.header-left{display:flex;align-items:center;gap:10px}
+.logo{font-size:20px;font-weight:900;letter-spacing:3px;text-transform:uppercase}
+.logo-icon{font-size:26px}
+.header-right{display:flex;align-items:center;gap:14px}
+.clock{font-size:28px;font-weight:900;letter-spacing:1px}
+.date-display{font-size:13px;color:rgba(255,255,255,.65);font-weight:700}
+.week-badge{background:#FFD600;color:var(--hdr);padding:5px 16px;border-radius:6px;font-size:18px;font-weight:900;letter-spacing:2px}
+.week-badge.outside{background:#FF9100;color:#fff}
+.auto-badge{font-size:11px;color:rgba(255,255,255,.5);display:flex;align-items:center;gap:4px;font-weight:700}
+.auto-badge .dot{width:7px;height:7px;border-radius:50%;background:#2ECC40;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.15}}
+.edit-btn{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);padding:5px 12px;border-radius:6px;font-size:12px;font-weight:800;cursor:pointer;letter-spacing:1px;transition:.2s}
+.edit-btn:hover{background:rgba(255,255,255,.25)}
+
+.nav-dots{display:flex;justify-content:center;gap:8px;padding:7px 0;background:#fff;border-bottom:1px solid var(--brd)}
+.nav-dot{width:11px;height:11px;border-radius:50%;background:var(--brd);cursor:pointer;transition:.3s}
+.nav-dot.active{background:var(--hdr);transform:scale(1.3);box-shadow:0 0 6px rgba(27,58,92,.3)}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.slide-container{flex:1;display:flex;flex-direction:column;padding:12px 28px;animation:fadeSlide .4s ease}
+@keyframes fadeSlide{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+.line-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.line-name-group{display:flex;align-items:center;gap:10px}
+.line-icon{font-size:36px}
+.line-name{font-size:38px;font-weight:900;color:var(--hdr);letter-spacing:2px;text-transform:uppercase}
+.line-sub{font-size:14px;color:var(--t2);font-weight:700}
+.slide-counter{font-size:14px;color:var(--t3);font-weight:800;letter-spacing:2px}
+
+/* KPI */
+.kpi-row{display:grid;gap:10px;margin-bottom:10px}
+.kpi-row.r5{grid-template-columns:repeat(5,1fr)}
+.kpi-row.r3{grid-template-columns:repeat(3,1fr)}
+.kpi{background:var(--card);border-radius:10px;padding:10px 14px;position:relative;overflow:hidden;border:2px solid var(--brd);box-shadow:var(--sh)}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:10px 10px 0 0}
+.kpi.yellow{background:var(--yel-bg);border-color:var(--yel-bd)}.kpi.yellow::before{background:var(--yel-b)}
+.kpi.green{background:var(--grn-bg);border-color:var(--grn-bd)}.kpi.green::before{background:var(--grn-b)}
+.kpi.red{background:var(--red-bg);border-color:var(--red-bd)}.kpi.red::before{background:var(--red-b)}
+.kpi.orange{background:var(--ora-bg);border-color:#FFCC80}.kpi.orange::before{background:var(--ora)}
+.kpi.blue{background:var(--blu-bg);border-color:var(--blu-bd)}.kpi.blue::before{background:var(--blu)}
+.kpi-top{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.kpi-icon{font-size:20px}.kpi-label{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:1.5px;font-weight:800}
+.kpi-value{font-size:46px;font-weight:900;line-height:1}
+.kpi-value.yellow{color:var(--yel)}.kpi-value.green{color:var(--grn)}.kpi-value.red{color:var(--red)}
+.kpi-value.orange{color:var(--ora)}.kpi-value.blue{color:var(--blu)}.kpi-value.dark{color:var(--dk)}
+.kpi-unit{font-size:14px;font-weight:700;color:var(--t3);margin-left:3px}
+.kpi-compare{font-size:12px;margin-top:1px;font-weight:800}
+.kpi-compare.up{color:var(--grn)}.kpi-compare.down{color:var(--red)}.kpi-compare.same{color:var(--t3)}
+
+/* PROGRESS GRID */
+.progress-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+.pg{background:var(--card);border-radius:10px;padding:10px 14px;border:2px solid var(--brd);box-shadow:var(--sh);text-align:center;position:relative;overflow:hidden}
+.pg::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:10px 10px 0 0}
+.pg.t::before{background:var(--hdr)}.pg.d::before{background:var(--grn-b)}.pg.r::before{background:var(--ora)}.pg.p::before{background:var(--blu)}
+.pg-icon{font-size:22px}.pg-label{font-size:11px;color:var(--t2);text-transform:uppercase;letter-spacing:1.5px;font-weight:800;margin:2px 0}
+.pg-val{font-size:38px;font-weight:900;line-height:1}
+.pg-sub{font-size:11px;color:var(--t3);font-weight:700;margin-top:2px}
+
+/* CHART */
+.chart-section{flex:1;display:flex;flex-direction:column;margin-bottom:8px}
+.chart-title{font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:2px;font-weight:800;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.chart-wrap{background:var(--card);border:2px solid var(--brd);border-radius:10px;padding:12px 16px;box-shadow:var(--sh);flex:1;display:flex;flex-direction:column}
+.chart-bars{display:flex;align-items:flex-end;gap:4px;flex:1;min-height:0}
+.chart-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.chart-pair{display:flex;gap:3px;align-items:flex-end;flex:1;width:100%}
+.chart-bar{flex:1;border-radius:4px 4px 0 0;min-height:2px;position:relative;transition:height .6s ease}
+.chart-bar.target{background:var(--yel-bd);border:1px solid var(--yel)}
+.chart-bar.real-ok{background:var(--grn-b);border:1px solid var(--grn)}
+.chart-bar.real-under{background:var(--red-b);border:1px solid var(--red)}
+.chart-bar.real-empty{background:#ECEFF1;border:1px solid var(--brd)}
+.chart-bar-val{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:900;white-space:nowrap}
+.chart-bar-val.tv{color:var(--yel)}.chart-bar-val.gv{color:var(--grn)}.chart-bar-val.rv{color:var(--red)}.chart-bar-val.ev{color:var(--t3)}
+.chart-wk{font-size:12px;font-weight:800;color:var(--t3);margin-top:2px}
+.chart-wk.cw{color:var(--hdr);font-size:14px;font-weight:900}
+.chart-legend{display:flex;gap:16px;justify-content:center;margin-top:8px}
+.chart-leg-item{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--t2)}
+.chart-leg-box{width:14px;height:14px;border-radius:3px}
+
+/* OVERVIEW CHART */
+.ov-chart{background:var(--card);border:2px solid var(--brd);border-radius:10px;padding:14px 18px;box-shadow:var(--sh);margin-bottom:8px}
+.ov-chart-title{font-size:12px;color:var(--t3);text-transform:uppercase;letter-spacing:2px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.ov-chart-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.ov-chart-row:last-child{margin-bottom:0}
+.ov-chart-label{width:80px;font-size:14px;font-weight:800;color:var(--dk);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.ov-chart-track{flex:1;height:26px;background:#ECEFF1;border-radius:13px;overflow:hidden;position:relative}
+.ov-chart-fill{height:100%;border-radius:13px;transition:width .8s ease;display:flex;align-items:center;justify-content:flex-end;padding-right:8px;min-width:0}
+.ov-chart-pct{font-size:13px;font-weight:900;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.ov-chart-val{width:70px;font-size:14px;font-weight:800;color:var(--t2);text-align:right;white-space:nowrap}
+
+/* OVERVIEW GRID */
+.overview-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ov-card{background:var(--card);border:2px solid var(--brd);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;position:relative;overflow:hidden;box-shadow:var(--sh)}
+.ov-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:10px 10px 0 0}
+.ov-card.ok::before{background:var(--grn-b)}.ov-card.ok{border-color:var(--grn-bd);background:var(--grn-bg)}
+.ov-card.warn::before{background:var(--ora)}.ov-card.warn{border-color:#FFCC80;background:var(--ora-bg)}
+.ov-card.bad::before{background:var(--red-b)}.ov-card.bad{border-color:var(--red-bd);background:var(--red-bg)}
+.ov-card.none::before{background:var(--t3)}
+.ov-header{display:flex;align-items:center;gap:6px;margin-bottom:3px}
+.ov-icon{font-size:20px}
+.ov-name{font-size:16px;font-weight:900;color:var(--dk);text-transform:uppercase;letter-spacing:.5px}
+.ov-sub{font-size:10px;color:var(--t3);font-weight:600}
+.ov-body{display:flex;align-items:flex-end;justify-content:space-between;flex:1;margin-top:auto}
+.ov-val{font-size:34px;font-weight:900;line-height:1}
+.ov-val-sub{font-size:14px;font-weight:700;color:var(--t3)}
+.ov-pct{font-size:24px;font-weight:900}
+.ov-tgt-label{font-size:10px;color:var(--t3);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.ov-total{font-size:11px;color:var(--t2);font-weight:700;margin-top:3px;padding-top:3px;border-top:1px solid var(--brd);display:flex;justify-content:space-between}
+.ov-bar{width:100%;height:5px;background:#ECEFF1;border-radius:3px;margin-top:4px;overflow:hidden}
+.ov-bar-fill{height:100%;border-radius:3px}
+
+.outside-banner{background:#FFF3E0;border:2px solid #FFCC80;border-radius:8px;padding:8px 16px;margin-bottom:8px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--ora)}
+
+/* PROGRESS BAR */
+.prog-bar{margin-bottom:8px}
+.prog-track{width:100%;height:28px;background:#fff;border-radius:14px;overflow:hidden;border:2px solid var(--brd);position:relative;box-shadow:inset 0 1px 3px rgba(0,0,0,.04)}
+.prog-fill{height:100%;border-radius:14px;transition:width 1s ease;overflow:hidden;position:relative}
+.prog-fill::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(110deg,transparent,transparent 12px,rgba(255,255,255,.18) 12px,rgba(255,255,255,.18) 24px)}
+.prog-text{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;font-weight:900;color:var(--dk);z-index:2;text-shadow:0 0 5px rgba(255,255,255,.7);white-space:nowrap}
+
+/* EDIT MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;padding:24px 28px;width:620px;max-height:80vh;overflow-y:auto;box-shadow:0 16px 50px rgba(0,0,0,.25)}
+.modal-title{font-size:20px;font-weight:900;color:var(--hdr);display:flex;align-items:center;gap:8px}
+.modal-sub{font-size:12px;color:var(--t2);margin-bottom:14px;font-weight:600}
+.edit-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ECEFF1}
+.edit-icon{font-size:22px;width:28px;text-align:center}
+.edit-name{font-size:15px;font-weight:800;color:var(--dk);flex:1}
+.edit-tgt{font-size:13px;color:var(--yel);font-weight:700;width:80px;text-align:center}
+.edit-input{width:72px;padding:7px 10px;border:2px solid var(--brd);border-radius:7px;font-size:16px;font-weight:800;text-align:center;color:var(--dk);outline:none}
+.edit-input:focus{border-color:var(--blu);box-shadow:0 0 0 3px rgba(21,101,192,.12)}
+.modal-actions{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+.btn{padding:8px 20px;border-radius:7px;font-size:13px;font-weight:800;cursor:pointer;border:none;letter-spacing:1px}
+.btn-save{background:var(--grn-b);color:#fff}.btn-cancel{background:#ECEFF1;color:var(--t2)}
+.modal-hint{font-size:11px;color:var(--t3);margin-top:8px;font-weight:600;text-align:center}
+
+.edit-week-sel{display:flex;align-items:center;gap:8px;margin-bottom:14px;padding:10px 14px;background:var(--card2);border-radius:8px;border:1px solid var(--brd)}
+.ews-label{font-size:13px;font-weight:800;color:var(--t2);text-transform:uppercase;letter-spacing:1px}
+.ews-select{flex:1;padding:6px 10px;border:2px solid var(--brd);border-radius:6px;font-size:15px;font-weight:800;color:var(--dk);background:#fff;cursor:pointer}
+.ews-btn{width:34px;height:34px;border:2px solid var(--brd);border-radius:6px;background:#fff;font-size:16px;font-weight:900;cursor:pointer;color:var(--hdr);display:flex;align-items:center;justify-content:center}
+.ews-btn:hover{background:var(--blu-bg);border-color:var(--blu)}
+
+.edit-grid-header{display:grid;grid-template-columns:1fr 90px 90px;gap:8px;padding:6px 14px;font-size:11px;font-weight:800;color:var(--t3);text-transform:uppercase;letter-spacing:1.5px}
+.egh-line{}.egh-col{text-align:center}
+
+.edit-row{display:grid;grid-template-columns:1fr 90px 90px;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid #ECEFF1}
+.edit-row:last-child{border-bottom:none}
+.edit-row.past-row{opacity:.5}
+.edit-line{display:flex;align-items:center;gap:8px}
+.edit-icon{font-size:20px;width:26px;text-align:center}
+.edit-name{font-size:14px;font-weight:800;color:var(--dk)}
+.edit-input{width:100%;padding:7px 8px;border:2px solid var(--brd);border-radius:7px;font-size:16px;font-weight:800;text-align:center;color:var(--dk);outline:none}
+.edit-input:focus{border-color:var(--blu);box-shadow:0 0 0 3px rgba(21,101,192,.12)}
+.edit-input.tgt-input{border-color:var(--yel-bd);background:var(--yel-bg)}
+.edit-input.tgt-input:focus{border-color:var(--yel);box-shadow:0 0 0 3px rgba(212,150,10,.12)}
+.edit-input.real-input{border-color:var(--grn-bd);background:var(--grn-bg)}
+.edit-input.real-input:focus{border-color:var(--grn);box-shadow:0 0 0 3px rgba(27,138,42,.12)}
+
+.timer-bar{height:4px;background:var(--brd);position:fixed;bottom:0;left:0;right:0}
+.timer-fill{height:100%;background:linear-gradient(90deg,var(--hdr),var(--grn-b));transition:width .1s linear;width:0}
+
+.conn-status{font-size:11px;display:flex;align-items:center;gap:4px;font-weight:700;padding:3px 10px;border-radius:12px}
+.conn-status.online{color:#fff;background:rgba(46,204,64,.2)}
+.conn-status.offline{color:#FF9100;background:rgba(255,145,0,.15)}
+.conn-status .cs-dot{width:7px;height:7px;border-radius:50%}
+.conn-status.online .cs-dot{background:#2ECC40;box-shadow:0 0 6px #2ECC40}
+.conn-status.offline .cs-dot{background:#FF9100}
+.admin-badge{font-size:11px;color:#FFD600;background:rgba(255,214,0,.15);padding:3px 10px;border-radius:12px;font-weight:800;letter-spacing:1px}
+.viewer-badge{font-size:11px;color:rgba(255,255,255,.5);padding:3px 10px;border-radius:12px;font-weight:700}
+</style>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-left"><span class="logo-icon">🏭</span><div class="logo">Producție Display</div></div>
+    <div class="header-right">
+      <div id="editBtnWrap"></div>
+      <div id="modeBadge"></div>
+      <div class="conn-status offline" id="connStatus"><span class="cs-dot"></span><span id="connText">Conectare...</span></div>
+      <div class="auto-badge"><span class="dot"></span>AUTO 30s</div>
+      <div class="date-display" id="dateDisplay"></div>
+      <div class="week-badge" id="weekBadge">S--</div>
+      <div class="clock" id="clock">--:--</div>
+    </div>
+  </div>
+  <div class="nav-dots" id="navDots"></div>
+  <div class="main" id="main"></div>
+  <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+</div>
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-title">✏️ Editare Date Producție</div>
+    <div class="modal-sub" id="editSub"></div>
+    <div class="edit-week-sel">
+      <span class="ews-label">Săptămâna:</span>
+      <button class="ews-btn" id="ewPrev" onclick="editWkNav(-1)">◄</button>
+      <select class="ews-select" id="ewSelect" onchange="editWkChange()"></select>
+      <button class="ews-btn" id="ewNext" onclick="editWkNav(1)">►</button>
+    </div>
+    <div class="edit-grid-header">
+      <div class="egh-line">Linie</div>
+      <div class="egh-col">🎯 Target</div>
+      <div class="egh-col">✅ Realizat</div>
+    </div>
+    <div id="editRows"></div>
+    <div class="modal-actions"><button class="btn btn-cancel" onclick="closeEdit()">Anulează</button><button class="btn btn-save" onclick="saveEdit()">💾 Salvează</button></div>
+    <div class="modal-hint">💡 Datele se salvează local pe dispozitiv. <button onclick="resetData()" style="background:none;border:none;color:var(--red);font-weight:800;cursor:pointer;font-size:11px;text-decoration:underline">🗑️ Resetează toate datele salvate</button></div>
+  </div>
+</div>
+<script>
+/* ╔════════════════════════════════════════════════════════════════════╗
+   ║  🔥 CONFIGURARE FIREBASE — COMPLETAȚI CU DATELE VOASTRE          ║
+   ║  Instrucțiuni: vezi fișierul SETUP_ONLINE.md                     ║
+   ╚════════════════════════════════════════════════════════════════════╝ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBB8A_dzevdcWcVG1WI1wpgA32OtLs52tA",
+  authDomain: "status-productie.firebaseapp.com",
+  databaseURL: "https://status-productie-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "status-productie",
+  storageBucket: "status-productie.firebasestorage.app",
+  messagingSenderId: "857122594819",
+  appId: "1:857122594819:web:84284e817f22625f04ee36"
+};
+const ADMIN_PASSWORD = "admin2026";
+
+const WEEKS=[17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32];
+const LINES=[
+  {id:"L1",name:"Linia 1",sub:"26A01",icon:"🔧",target:[5,5,6,7,7,8,8,8,8,8,8,8,8,8,8,0],realizat:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+  {id:"L2",name:"Linia 2",sub:"",icon:"⚙️",target:[5,5,6,7,7,7,8,8,8,8,8,8,8,8,8,0],realizat:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+  {id:"L3",name:"Linia 3",sub:"",icon:"🔩",target:[5,5,6,7,7,7,8,8,8,8,8,8,8,8,8,0],realizat:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+  {id:"L4",name:"Linia 4",sub:"",icon:"🛠️",target:[4,4,4,4,4,4,4,4,4,4,4,4,4,2,0,0],realizat:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+  {id:"L5",name:"Linia 5",sub:"",icon:"🔌",target:[2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0],realizat:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+  {id:"L6",name:"Linia 6",sub:"",icon:"📐",target:[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0],realizat:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+  {id:"LS",name:"Linia S",sub:"Speciale",icon:"⭐",target:[1,0,0,0,0,0,3,0,0,0,0,0,1,0,0,0],realizat:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},
+  {id:"L7",name:"Linia 7",sub:"Aiud",icon:"🏗️",target:[6,7,6,7,6,7,6,7,6,7,6,7,6,7,6,0],realizat:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+];
+
+const ROTATE_MS=30000;
+function isoWk(d){const t=new Date(d.getTime());t.setHours(0,0,0,0);t.setDate(t.getDate()+3-(t.getDay()+6)%7);const w=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-w)/864e5-3+(w.getDay()+6)%7)/7)}
+const AW=isoWk(new Date());let CW=AW,OOB=false;
+if(!WEEKS.includes(AW)){OOB=true;CW=AW<WEEKS[0]?WEEKS[0]:AW>WEEKS.at(-1)?WEEKS.at(-1):WEEKS.reduce((a,b)=>Math.abs(b-AW)<Math.abs(a-AW)?b:a)}
+const ci=WEEKS.indexOf(CW),pi=ci>0?ci-1:-1;
+let cs=0;const ts=LINES.length+1;let tStart=Date.now();
+
+// Admin mode
+const params=new URLSearchParams(window.location.search);
+const IS_ADMIN=params.get('admin')===ADMIN_PASSWORD;
+document.getElementById('editBtnWrap').innerHTML=IS_ADMIN?'<button class="edit-btn" onclick="openEdit()">✏️ EDITARE</button>':'';
+document.getElementById('modeBadge').innerHTML=IS_ADMIN?'<span class="admin-badge">👑 ADMIN</span>':'<span class="viewer-badge">👁️ VIZUALIZARE</span>';
+
+// Firebase
+let db=null,fbReady=false;
+try{
+  if(FIREBASE_CONFIG.apiKey!=='PUNE_AICI_API_KEY'){
+    firebase.initializeApp(FIREBASE_CONFIG);
+    db=firebase.database();fbReady=true;
+    db.ref('productie').on('value',snap=>{
+      const data=snap.val();
+      if(data){LINES.forEach(l=>{if(data[l.id]){if(data[l.id].target)l.target=data[l.id].target;if(data[l.id].realizat)l.realizat=data[l.id].realizat}});showSlide(cs)}
+      setConn(true);
+    });
+    db.ref('.info/connected').on('value',snap=>{setConn(snap.val()===true)});
+  }
+}catch(e){console.warn('Firebase:',e)}
+function setConn(on){const el=document.getElementById('connStatus'),tx=document.getElementById('connText');el.className='conn-status '+(on?'online':'offline');tx.textContent=on?'Live':'Offline'}
+if(!fbReady){setConn(false);document.getElementById('connText').textContent='Local';
+  try{const s=localStorage.getItem('prod_r');if(s){const d=JSON.parse(s);LINES.forEach(l=>{if(d[l.id])l.realizat=d[l.id]})}}catch(e){}
+  try{const s=localStorage.getItem('prod_t');if(s){const d=JSON.parse(s);LINES.forEach(l=>{if(d[l.id])l.target=d[l.id]})}}catch(e){}
+}
+function sav(){
+  if(fbReady&&IS_ADMIN){const data={};LINES.forEach(l=>{data[l.id]={target:l.target,realizat:l.realizat}});db.ref('productie').set(data)}
+  try{const d={};LINES.forEach(l=>d[l.id]=l.realizat);localStorage.setItem('prod_r',JSON.stringify(d))}catch(e){}
+  try{const d={};LINES.forEach(l=>d[l.id]=l.target);localStorage.setItem('prod_t',JSON.stringify(d))}catch(e){}
+}
+function wk(w){return'S'+w}
+function pc(p){return p>=100?'green':p>=80?'orange':'red'}
+function se(p){return p>=100?'✅':p>=80?'⚠️':'❌'}
+function sa(a){return a.reduce((s,v)=>s+(v||0),0)}
+function cm(c,p){if(p==null)return'';const d=c-p;return d>0?'<span class="kpi-compare up">▲+'+d+'</span>':d<0?'<span class="kpi-compare down">▼'+d+'</span>':'<span class="kpi-compare same">●egal</span>'}
+function ob(){return OOB?'<div class="outside-banner"><span style="font-size:18px">📅</span>S'+AW+' în afara S17–S32 → afișare <b>S'+CW+'</b></div>':''}
+
+function buildChart(L){
+  const mx=Math.max(...L.target,...L.realizat,1),bH=120;let cols='';
+  for(let j=0;j<WEEKS.length;j++){const t=L.target[j],r=L.realizat[j],ip=j<ci,ic=j===ci,iF=j>ci;const tH=t>0?Math.max(4,Math.round(t/mx*bH)):2,rH=r>0?Math.max(4,Math.round(r/mx*bH)):2;let rc='real-empty',rv='ev';if(ip||ic){if(r>=t&&t>0){rc='real-ok';rv='gv'}else if(r>0||ip){rc='real-under';rv='rv'}}
+  cols+='<div class="chart-col" style="'+(iF?'opacity:.25;':'')+'"><div class="chart-pair" style="height:'+(bH+20)+'px"><div class="chart-bar target" style="height:'+tH+'px"><div class="chart-bar-val tv">'+(t>0?t:'')+'</div></div><div class="chart-bar '+rc+'" style="height:'+((ip||ic)?rH:2)+'px">'+((ip||ic)?'<div class="chart-bar-val '+rv+'">'+r+'</div>':'')+'</div></div><div class="chart-wk '+(ic?'cw':'')+'">'+wk(WEEKS[j])+'</div></div>';}
+  return'<div class="chart-wrap"><div class="chart-bars">'+cols+'</div><div class="chart-legend"><div class="chart-leg-item"><div class="chart-leg-box" style="background:var(--yel-bd);border:1px solid var(--yel)"></div>🎯 Target</div><div class="chart-leg-item"><div class="chart-leg-box" style="background:var(--grn-b);border:1px solid var(--grn)"></div>✅ În grafic</div><div class="chart-leg-item"><div class="chart-leg-box" style="background:var(--red-b);border:1px solid var(--red)"></div>❌ Sub target</div></div></div>';
+}
+function ovChart(){
+  let rows='';LINES.forEach(l=>{const t=ci>=0?l.target[ci]:0,r=ci>=0?l.realizat[ci]:0,p=t>0?Math.min(Math.round(r/t*100),150):0,w=Math.min(100,p),bg=p>=100?'var(--grn-b)':p>=80?'var(--ora)':'var(--red-b)';
+  rows+='<div class="ov-chart-row"><div class="ov-chart-label"><span>'+l.icon+'</span>'+l.name.replace('Linia ','L')+'</div><div class="ov-chart-track"><div class="ov-chart-fill" style="width:'+w+'%;background:'+bg+'"><span class="ov-chart-pct">'+(p>10?p+'%':'')+'</span></div></div><div class="ov-chart-val">'+r+' / '+t+'</div></div>';});
+  return'<div class="ov-chart"><div class="ov-chart-title"><span style="font-size:16px">📊</span> Performanță '+wk(CW)+' — În grafic sau sub target?</div>'+rows+'</div>';
+}
+
+function renderOverview(){
+  let gT=0,gR=0;LINES.forEach(l=>{gT+=sa(l.target);gR+=sa(l.realizat)});const gP=gT>0?Math.round(gR/gT*100):0;
+  let pS=0,pC=0;LINES.forEach(l=>{const t=ci>=0?l.target[ci]:0,r=ci>=0?l.realizat[ci]:0;if(t>0){pS+=Math.round(r/t*100);pC++}});
+  const aP=pC>0?Math.round(pS/pC):0,aC=aP>=100?'grn':aP>=80?'ora':'red';
+  let cards='';LINES.forEach(l=>{const t=ci>=0?l.target[ci]:0,r=ci>=0?l.realizat[ci]:0,p=t>0?Math.round(r/t*100):(t===0?-1:0),tT=sa(l.target),tR=sa(l.realizat),rem=tT-tR;let cls='none',vc='var(--t3)';if(t>0){if(p>=100){cls='ok';vc='var(--grn)'}else if(p>=80){cls='warn';vc='var(--ora)'}else{cls='bad';vc='var(--red)'}}const e=t>0?se(p):'⏸️',pt=p<0?'—':p+'%';
+  cards+='<div class="ov-card '+cls+'"><div class="ov-header"><span class="ov-icon">'+l.icon+'</span><div><div class="ov-name">'+l.name+'</div>'+(l.sub?'<div class="ov-sub">'+l.sub+'</div>':'')+'</div></div><div class="ov-body"><div><div class="ov-val" style="color:'+vc+'">'+r+'<span class="ov-val-sub"> / '+t+'</span></div><div class="ov-tgt-label">'+wk(CW)+' '+e+'</div></div><div class="ov-pct" style="color:'+vc+'">'+pt+'</div></div><div class="ov-total"><span>📦 '+tR+'/'+tT+'</span><span>📭 '+Math.max(0,rem)+'</span></div><div class="ov-bar"><div class="ov-bar-fill" style="width:'+(tT>0?Math.min(100,Math.round(tR/tT*100)):0)+'%;background:'+(tR>=tT?'var(--grn-b)':'var(--blu)')+'"></div></div></div>';});
+  return'<div class="slide-container">'+ob()+'<div class="line-header"><div class="line-name-group"><span class="line-icon">📊</span><div><div class="line-name">Sumar Producție</div><div class="line-sub">'+wk(CW)+' | Total: '+gR+'/'+gT+' ('+gP+'%) | Media linii: <span style="color:var(--'+aC+');font-weight:900;font-size:16px">'+aP+'%</span> '+(aP>=100?'✅':aP>=80?'⚠️':'❌')+' ('+pC+' linii active)</div></div></div><div class="slide-counter">1/'+ts+'</div></div>'+ovChart()+'<div class="overview-grid">'+cards+'</div></div>';
+}
+
+function renderLine(i){
+  const L=LINES[i],t=ci>=0?L.target[ci]:0,r=ci>=0?L.realizat[ci]:0,p=t>0?Math.round(r/t*100):0;
+  const pt=pi>=0?L.target[pi]:null,pr=pi>=0?L.realizat[pi]:null;
+  const tT=sa(L.target),tR=sa(L.realizat),rem=Math.max(0,tT-tR),tP=tT>0?Math.round(tR/tT*100):0;
+  const rk=t>0?(r>=t?'green':(r>=t*.8?'orange':'red')):'green';
+  return'<div class="slide-container">'+ob()+'<div class="line-header"><div class="line-name-group"><span class="line-icon">'+L.icon+'</span><div><div class="line-name">'+L.name+'</div><div class="line-sub">'+(L.sub||'Producție')+' — '+wk(CW)+'</div></div></div><div class="slide-counter">'+(i+2)+'/'+ts+'</div></div><div class="kpi-row r3"><div class="kpi yellow"><div class="kpi-top"><span class="kpi-icon">🎯</span><div class="kpi-label">Target</div></div><div class="kpi-value yellow">'+t+'<span class="kpi-unit">mașini</span></div>'+cm(t,pt)+'</div><div class="kpi '+rk+'"><div class="kpi-top"><span class="kpi-icon">'+se(p)+'</span><div class="kpi-label">Realizat</div></div><div class="kpi-value '+rk+'">'+r+'<span class="kpi-unit">mașini</span></div>'+cm(r,pr)+'</div><div class="kpi blue"><div class="kpi-top"><span class="kpi-icon">📅</span><div class="kpi-label">Săpt. Trecută</div></div><div class="kpi-value dark">'+(pr!=null?pr:'—')+'<span class="kpi-unit">'+(pt!=null?'/'+pt:'')+'</span></div></div></div><div class="progress-grid"><div class="pg t"><div class="pg-icon">📦</div><div class="pg-label">Planificat Total</div><div class="pg-val" style="color:var(--hdr)">'+tT+'</div><div class="pg-sub">mașini S17–S32</div></div><div class="pg d"><div class="pg-icon">✅</div><div class="pg-label">Realizat</div><div class="pg-val" style="color:var(--grn)">'+tR+'</div><div class="pg-sub">mașini produse</div></div><div class="pg r"><div class="pg-icon">📭</div><div class="pg-label">Rămase</div><div class="pg-val" style="color:'+(rem>0?'var(--ora)':'var(--grn)')+'">'+rem+'</div><div class="pg-sub">de produs</div></div><div class="pg p"><div class="pg-icon">📊</div><div class="pg-label">Progres</div><div class="pg-val" style="color:var(--blu)">'+tP+'%</div><div class="pg-sub">realizat din plan</div></div></div><div class="prog-bar"><div class="prog-track"><div class="prog-fill" style="width:'+Math.min(100,tP)+'%;background:'+(tP>=100?'var(--grn-b)':'var(--blu)')+'"></div><div class="prog-text">'+tR+' realizat ▸ '+rem+' rămase din '+tT+' planificat</div></div></div><div class="chart-section"><div class="chart-title"><span style="font-size:16px">📊</span> Grafic Săptămânal</div>'+buildChart(L)+'</div></div>';
+}
+
+// Edit
+let editWkIdx=ci;
+function openEdit(){if(!IS_ADMIN)return;document.getElementById('editModal').classList.add('open');editWkIdx=ci;let o='';WEEKS.forEach((w,i)=>{o+='<option value="'+i+'" '+(i===ci?'selected':'')+'>S'+w+(i<ci?' (trecut)':i===ci?' ◄ curentă':' (viitor)')+'</option>'});document.getElementById('ewSelect').innerHTML=o;renderEditRows();tStart=Date.now()+9e8}
+function editWkChange(){editWkIdx=parseInt(document.getElementById('ewSelect').value);renderEditRows()}
+function editWkNav(dir){const n=editWkIdx+dir;if(n>=0&&n<WEEKS.length){editWkIdx=n;document.getElementById('ewSelect').value=n;renderEditRows()}}
+function renderEditRows(){const wi=editWkIdx,ip=wi<ci;document.getElementById('editSub').textContent='S'+WEEKS[wi]+(ip?' (trecută)':wi===ci?' (curentă)':' (viitoare)')+' — Editați target și realizat';let h='';LINES.forEach((l,i)=>{h+='<div class="edit-row'+(ip?' past-row':'')+'"><div class="edit-line"><span class="edit-icon">'+l.icon+'</span><span class="edit-name">'+l.name+'</span></div><input class="edit-input tgt-input" type="number" min="0" id="edt_t_'+i+'" value="'+(l.target[wi]||0)+'"><input class="edit-input real-input" type="number" min="0" id="edt_r_'+i+'" value="'+(l.realizat[wi]||0)+'"></div>'});document.getElementById('editRows').innerHTML=h}
+function closeEdit(){document.getElementById('editModal').classList.remove('open');tStart=Date.now()}
+function resetData(){if(!confirm('Resetezi TOATE datele?'))return;localStorage.removeItem('prod_r');localStorage.removeItem('prod_t');if(fbReady&&IS_ADMIN)db.ref('productie').remove();location.reload()}
+function saveEdit(){const wi=editWkIdx;LINES.forEach((l,i)=>{const vt=document.getElementById('edt_t_'+i),vr=document.getElementById('edt_r_'+i);if(vt)l.target[wi]=parseInt(vt.value)||0;if(vr)l.realizat[wi]=parseInt(vr.value)||0});sav();closeEdit();showSlide(cs)}
+
+function showSlide(x){cs=x;document.getElementById('main').innerHTML=x===0?renderOverview():renderLine(x-1);document.querySelectorAll('.nav-dot').forEach((d,i)=>d.classList.toggle('active',i===x));tStart=Date.now()}
+function buildNav(){let h='<div class="nav-dot active" onclick="showSlide(0)"></div>';LINES.forEach((_,i)=>{h+='<div class="nav-dot" onclick="showSlide('+(i+1)+')"></div>'});document.getElementById('navDots').innerHTML=h}
+function updateClock(){const n=new Date(),P=x=>String(x).padStart(2,'0');document.getElementById('clock').textContent=P(n.getHours())+':'+P(n.getMinutes())+':'+P(n.getSeconds());const D=['Dum','Lun','Mar','Mie','Joi','Vin','Sâm'],M=['Ian','Feb','Mar','Apr','Mai','Iun','Iul','Aug','Sep','Oct','Nov','Dec'];document.getElementById('dateDisplay').textContent=D[n.getDay()]+' '+n.getDate()+' '+M[n.getMonth()]+' '+n.getFullYear();const w=document.getElementById('weekBadge');w.textContent=OOB?'S'+AW+'→S'+CW:'S'+CW;w.className='week-badge'+(OOB?' outside':'')}
+function tick(){const e=Date.now()-tStart;document.getElementById('timerFill').style.width=Math.min(100,e/ROTATE_MS*100)+'%';if(e>=ROTATE_MS)showSlide((cs+1)%ts);requestAnimationFrame(tick)}
+document.addEventListener('keydown',e=>{if(IS_ADMIN&&(e.key==='e'||e.key==='E')){document.getElementById('editModal').classList.contains('open')?closeEdit():openEdit()}if(e.key==='Escape')closeEdit()});
+buildNav();showSlide(0);updateClock();setInterval(updateClock,1000);requestAnimationFrame(tick);
+</script>
+</body>
+</html>
